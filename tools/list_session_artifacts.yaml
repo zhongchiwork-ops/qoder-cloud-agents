@@ -1,0 +1,94 @@
+identity:
+  name: list_session_artifacts
+  author: zhongchiwork-ops
+  label:
+    en_US: List QCA Artifacts
+    zh_Hans: 列出 QCA 产物
+description:
+  human:
+    en_US: Lists delivered artifacts in a QCA session without downloading files. Supports Forward and Managed sessions.
+    zh_Hans: 列出 QCA 会话中已交付的产物清单，不下载文件。支持 Forward 和 Managed，可在新 Dify 会话中使用。
+  llm: Lists the files already delivered in the given QCA session_id and returns their file_id, filename, size and type for the user to choose from. Never download every file automatically; call download_artifact only after the user picks one. session_id is a QCA session ID, not a Dify conversation_id.
+parameters:
+  - name: session_id
+    type: string
+    required: true
+    label:
+      en_US: QCA Session ID
+      zh_Hans: QCA 会话 ID
+    human_description:
+      en_US: Bind the upstream QCA session_id or supply an existing session ID with access permission.
+      zh_Hans: 绑定上游的 QCA session_id，或显式填写有权限访问的已有 QCA 会话 ID。
+    llm_description: The QCA session_id whose artifacts to query, from an upstream node or a session the user named.
+    form: llm
+  - name: mode
+    type: select
+    required: false
+    default: forward
+    options:
+      - value: forward
+        label:
+          en_US: Forward
+          zh_Hans: Forward
+      - value: managed
+        label:
+          en_US: Managed
+          zh_Hans: Managed
+    label:
+      en_US: Session mode
+      zh_Hans: 会话模式
+    human_description:
+      en_US: Must match the mode of the existing QCA session.
+      zh_Hans: 必须与目标 QCA 会话的模式一致，不能从 session_id 自动推断。
+    form: form
+  - name: after_id
+    type: string
+    required: false
+    label:
+      en_US: After event ID
+      zh_Hans: 起始事件游标
+    human_description:
+      en_US: Optional event cursor. Leave blank to list all delivered artifacts across the session history.
+      zh_Hans: 可选事件游标；留空查询整个会话历史的已交付产物，填写后仅查询该事件之后的产物。
+    llm_description: Optional QCA event cursor; leave blank to list all delivered artifacts.
+    form: llm
+output_schema:
+  type: object
+  properties:
+    session_id:
+      type: string
+      description: The QCA session ID that was queried.
+    mode:
+      type: string
+      description: forward or managed.
+    artifact_count:
+      type: integer
+      description: Number of artifacts after deduplication by file_id.
+    next_cursor:
+      type: string
+      description: Last scanned event ID, usable as the after_id of the next incremental query. Not a task-completion marker.
+    artifacts:
+      type: array
+      description: Delivered artifacts. Files that share a name but have different file_id values are kept separately. No file contents are downloaded.
+      items:
+        type: object
+        properties:
+          index:
+            type: integer
+            description: 1-based selection index within this list, not a persistent file identifier.
+          file_id:
+            type: string
+          filename:
+            type: string
+          size_bytes:
+            type: integer
+            description: File size in bytes, or -1 when unknown.
+          mime_type:
+            type: string
+          event_id:
+            type: string
+          processed_at:
+            type: string
+extra:
+  python:
+    source: tools/list_session_artifacts.py

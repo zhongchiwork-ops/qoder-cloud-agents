@@ -1,0 +1,65 @@
+identity:
+  name: fetch_managed_task_result_with_wait
+  author: zhongchiwork-ops
+  label:
+    en_US: Fetch Managed Task Result
+    zh_Hans: 查询 Managed 任务结果
+description:
+  human:
+    en_US: Checks a background Managed task once or waits up to a soft timeout, returning its final answer when ready while leaving unfinished tasks running.
+    zh_Hans: 查询一次后台 Managed 任务，或等待到软超时；完成时返回最终回答，未完成时保留任务继续运行。
+  llm: Checks or waits for a background QCA Managed task and returns its status and final answer.
+output_schema:
+  type: object
+  properties:
+    finished:
+      type: boolean
+      description: True once the background turn reached a terminal state.
+    answer:
+      type: string
+      description: The agent's final answer, blank while the task is unfinished.
+    status:
+      type: string
+      description: pending, running, requires_action, idle or terminated.
+    session_id:
+      type: string
+      description: The QCA Managed session being queried.
+parameters:
+  - name: session_id
+    type: string
+    required: true
+    label:
+      en_US: Session ID
+      zh_Hans: 会话 ID
+    human_description:
+      en_US: The background Managed task's QCA session id.
+      zh_Hans: 后台 Managed 任务所在的 QCA 会话 ID。
+    llm_description: The QCA Managed session id to inspect.
+    form: form
+  - name: wait_timeout
+    type: number
+    required: false
+    default: 0
+    label:
+      en_US: Maximum wait seconds
+      zh_Hans: 最长等待秒数
+    human_description:
+      en_US: Maximum time to wait for completion; 0 checks once and returns immediately.
+      zh_Hans: 最长等待完成的秒数；0 表示只查询一次并立即返回。
+    llm_description: Soft wait timeout in seconds; zero performs one status check.
+    form: form
+  - name: poll_interval
+    type: number
+    required: false
+    default: 15
+    label:
+      en_US: Poll interval seconds
+      zh_Hans: 轮询间隔秒数
+    human_description:
+      en_US: Seconds between status checks while waiting.
+      zh_Hans: 等待期间两次状态查询之间的秒数。
+    llm_description: Seconds between task status checks.
+    form: form
+extra:
+  python:
+    source: tools/fetch_managed_task_result_with_wait.py

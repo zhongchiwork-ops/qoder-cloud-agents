@@ -1,0 +1,101 @@
+Qoder Cloud Agents Dify Plugin
+Copyright 2026 Alibaba Group
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+--------------------------------------------------------------------------------
+Third-party components
+--------------------------------------------------------------------------------
+
+This plugin bundles the following third-party Python packages at runtime.
+Each component remains under its own license; the license identifiers below are
+taken from each distribution's own metadata (License-Expression field, or
+License classifiers where that field is absent).
+
+Apache License 2.0
+    dify-plugin           0.11.1
+    multidict             7.2.1
+    propcache             0.5.4
+    requests              2.34.2
+    yarl                  1.25.1
+
+Apache License 2.0 OR BSD 3-Clause "New" or "Revised" License
+    packaging             26.4
+
+Apache License 2.0 AND CNRI Python License
+    regex                 2026.12.6
+
+BSD 3-Clause "New" or "Revised" License
+    click                 8.5.1
+    flask                 3.1.3
+    httpcore              1.0.9
+    httpcore2             2.18.1
+    httpx                 0.29.0
+    httpx2                2.18.1
+    httpx2-jsfetch        1.0
+    idna                  3.21
+    itsdangerous          2.2.0
+    jinja2                3.1.6
+    markupsafe            3.0.4
+    pycparser             3.12
+    python-dotenv         1.2.4
+    werkzeug              3.1.9
+
+MIT License
+    annotated-types       0.8.0
+    anyio                 4.16.0
+    attrs                 26.1.0
+    blinker               1.9.0
+    charset-normalizer    3.5.3
+    gevent                26.9.0
+    h11                   0.16.0
+    pydantic              2.14.4
+    pydantic-core         2.50.5
+    pydantic-settings     2.16.4
+    pyyaml                6.0.4
+    socksio               1.0.0
+    tiktoken              0.14.0
+    truststore            0.10.5
+    typing-inspection     0.4.5
+    urllib3               2.8.0
+
+MIT No Attribution
+    cffi                  2.1.1
+
+MIT License AND Python Software Foundation License 2.0
+    greenlet              3.5.6
+
+Python Software Foundation License 2.0
+    typing-extensions     4.16.0
+
+Zope Public License 2.1
+    zope-event            6.2
+    zope-interface        8.7
+
+Mozilla Public License 2.0
+    certifi               2026.11.20
+
+--------------------------------------------------------------------------------
+Notes on copyleft components
+--------------------------------------------------------------------------------
+
+certifi is distributed under the Mozilla Public License 2.0, which is file-level
+copyleft rather than permissive. It is used here strictly as an unmodified,
+separately licensed dependency; no source file from certifi has been copied into,
+merged with, or embedded in this plugin's own source. Any modification to, or
+embedding of, certifi source files would trigger obligations under MPL-2.0
+Section 3.2 and must not be done without reviewing them.
+
+The CNRI Python License and the Python Software Foundation License appearing
+above apply to bundled licensing text and reference material only, and impose no
+obligation on this plugin's own source.
+
+--------------------------------------------------------------------------------
+Trademark notice
+--------------------------------------------------------------------------------
+
+Apache, Apache HTTP Server, and the Apache feather logo are trademarks of the
+Apache Software Foundation. Qoder and Qoder Cloud Agents are trademarks of their
+respective owners. This notice is provided for identification purposes only and
+does not imply endorsement, sponsorship, or affiliation.

@@ -1,0 +1,37 @@
+# Keep version and meta.version aligned with each other and with the GitHub
+# release tag for this plugin.
+version: 0.1.16
+type: plugin
+author: "zhongchiwork-ops"
+name: "qoder-cloud-agents"
+repo: "https://github.com/zhongchiwork-ops/qoder-cloud-agents"
+contact: "zhongchi.work@gmail.com"
+privacy: "PRIVACY.md"
+description:
+  en_US: Connects Dify to Qoder Cloud Agents for asynchronous tasks, attachments and artifacts in Forward and Managed modes.
+  zh_Hans: 将 Dify 接入 Qoder Cloud Agents，支持 Forward 和 Managed 异步任务、附件与产物。
+label:
+  en_US: "Qoder Cloud Agents"
+  zh_Hans: "Qoder Cloud Agents"
+created_at: "2026-08-07T00:00:00Z"
+icon: icon.svg
+network:
+  domains:
+    - api.qoder.com
+resource:
+  memory: 1048576
+  permission:
+    tool:
+      enabled: true
+plugins:
+  tools:
+    - "qca.yaml"
+meta:
+  version: 0.1.16
+  arch:
+    - "amd64"
+    - "arm64"
+  runner:
+    language: "python"
+    version: "3.12"
+    entrypoint: "main"

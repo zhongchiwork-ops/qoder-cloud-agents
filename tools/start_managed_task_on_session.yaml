@@ -1,0 +1,54 @@
+identity:
+  name: start_managed_task_on_session
+  author: zhongchiwork-ops
+  label:
+    en_US: Start Managed Task
+    zh_Hans: 异步发起 Managed 任务
+description:
+  human:
+    en_US: Sends a query to an existing Managed session and returns its session id immediately while the task continues in QCA. Optional attachments are uploaded with the turn; images and audio are sent as content blocks, other files are mounted and referenced automatically.
+    zh_Hans: 向已准备好的 Managed 会话发送问题并立即返回会话 ID，任务继续在 QCA 后台运行。可选附件会随本轮上传：图片/音频作为内容块发送，其他文件挂载后自动附带路径。
+  llm: Starts a turn on a prepared QCA Managed session without waiting for its answer.
+output_schema:
+  type: object
+  properties:
+    session_id:
+      type: string
+      description: The QCA Managed session running the background task.
+parameters:
+  - name: query
+    type: string
+    required: true
+    label:
+      en_US: Query
+      zh_Hans: 提问
+    human_description:
+      en_US: The user message to send to the QCA agent.
+      zh_Hans: 要发送给 QCA 智能体的用户消息。
+    llm_description: The task to start in the prepared Managed session.
+    form: llm
+  - name: attachments
+    type: files
+    required: false
+    label:
+      en_US: Add Attachments
+      zh_Hans: 添加附件
+    human_description:
+      en_US: Bind Dify files (e.g. sys.files) to send with this turn. Images and audio are uploaded and sent as multimodal content blocks; other files are mounted in the session and their paths are added to the message automatically. No plugin-side count or type restriction; each file must be within the QCA API limit of 500 MiB.
+      zh_Hans: 绑定 Dify 文件列表，如 sys.files，随本轮提问一起发送。图片和音频上传后作为消息内容块发送；其他文件挂载到会话并自动在消息中附带路径。插件不限制数量和类型，单个文件不超过 QCA 接口上限 500 MiB，类型是否支持以 QCA 接口为准。
+    llm_description: Dify files to send with this turn. Images and audio become multimodal content blocks; other files are mounted and referenced automatically.
+    form: llm
+  - name: session_id
+    type: string
+    required: true
+    label:
+      en_US: Session ID
+      zh_Hans: 会话 ID
+    human_description:
+      en_US: Bind this to the session_id output of Create Managed Chat Session.
+      zh_Hans: 绑定到「创建 Managed 对话会话」节点的 session_id 输出。
+    llm_description: The prepared QCA Managed session id.
+    form: form
+extra:
+  python:
+    source: tools/start_managed_task_on_session.py

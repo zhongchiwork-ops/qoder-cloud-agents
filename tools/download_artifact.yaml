@@ -1,0 +1,86 @@
+identity:
+  name: download_artifact
+  author: zhongchiwork-ops
+  label:
+    en_US: Download Selected QCA Artifact
+    zh_Hans: 下载选中产物
+description:
+  human:
+    en_US: Downloads one selected QCA file as a Dify attachment using file_id. No session_id or previous Dify conversation is required.
+    zh_Hans: 使用 file_id 下载一个选中的 QCA 文件并输出 Dify 附件。不需要 session_id，也不依赖之前的 Dify 会话。
+  llm: After the user picks a file, download that single QCA artifact with its confirmed file_id and return it as an attachment. Can be called from a new Dify conversation and needs no session_id. Never treat a list index, a filename, or a sandbox path as a file_id, and never download every file automatically. Only files with downloadable=true can be downloaded.
+parameters:
+  - name: file_id
+    type: string
+    required: true
+    label:
+      en_US: Selected File ID
+      zh_Hans: 选中文件 ID
+    human_description:
+      en_US: The selected file_id from the artifact list, or an existing QCA file ID with access permission.
+      zh_Hans: 产物清单中用户选择的 file_id，或有权限访问的已有 QCA 文件 ID；不是文件名或编号。
+    llm_description: The QCA file_id the user explicitly selected. Downloads one file per call.
+    form: llm
+  - name: mode
+    type: select
+    required: false
+    default: forward
+    options:
+      - value: forward
+        label:
+          en_US: Forward
+          zh_Hans: Forward
+      - value: managed
+        label:
+          en_US: Managed
+          zh_Hans: Managed
+    label:
+      en_US: File mode
+      zh_Hans: 文件模式
+    human_description:
+      en_US: Must match the Forward or Managed namespace that owns the file.
+      zh_Hans: 必须与文件所属的 Forward 或 Managed 模式一致，不能从 file_id 自动推断。
+    form: form
+  - name: identity_id
+    type: string
+    required: false
+    label:
+      en_US: Forward Identity ID
+      zh_Hans: Forward 身份 ID
+    human_description:
+      en_US: Forward PAT only. Set the owner identity_id for identity-owned files. Leave blank for administrator scope or Managed mode.
+      zh_Hans: 仅用于 Forward PAT：访问身份所属文件时填对应 identity_id；留空使用管理员作用域，Managed 必须留空。
+    llm_description: Optional identity_id that owns a Forward file. Set it only when the correct identity is known; it does not apply to Managed.
+    form: llm
+  - name: max_file_size_mb
+    type: number
+    required: false
+    default: 15
+    min: 1
+    max: 100
+    label:
+      en_US: Maximum File Size (MiB)
+      zh_Hans: 下载大小上限（MiB）
+    human_description:
+      en_US: Maximum size of one attachment. Defaults to 15 MiB; configurable from 1 to 100 MiB. Also respect your Dify deployment's limits.
+      zh_Hans: 单个附件大小上限，默认 15 MiB，可配置 1–100 MiB；还需符合你的 Dify 部署限制。
+    form: form
+output_schema:
+  type: object
+  properties:
+    file_id:
+      type: string
+      description: The QCA file ID that was downloaded.
+    mode:
+      type: string
+      description: forward or managed.
+    filename:
+      type: string
+    mime_type:
+      type: string
+    size_bytes:
+      type: integer
+      description: Number of bytes actually downloaded. The attachment itself is delivered through Dify's built-in files output.
+extra:
+  python:
+    source: tools/download_artifact.py

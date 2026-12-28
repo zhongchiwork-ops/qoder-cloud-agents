@@ -1,0 +1,99 @@
+identity:
+  name: create_forward_chat_session
+  author: zhongchiwork-ops
+  label:
+    en_US: Create Forward Chat Session
+    zh_Hans: 创建 Forward 对话会话
+description:
+  human:
+    en_US: Creates or resumes a QCA Forward session, optionally uploads and mounts attachments, and returns the session ID and attachment paths before starting a task.
+    zh_Hans: 为下一轮对话挑选或新建 QCA Forward 会话，可选上传并挂载附件，成功后返回会话 ID 和附件路径。
+  llm: Picks or creates a Qoder Cloud Agents forward session for the next chat turn and returns its id.
+output_schema:
+  type: object
+  properties:
+    session_id:
+      type: string
+      description: The chosen QCA session ID. Bind it to the task starter's session_id parameter and store it for the next turn's resume_session_id.
+    seed_event_id:
+      type: string
+      description: Event cursor seeding the next turn so history is never replayed. Store it and bind it back to resume_cursor.
+    identity_id:
+      type: string
+      description: The resolved Forward identity ID. Bind it to the identity_id parameter when a later node uploads attachments.
+    attachments:
+      type: array
+      description: The attachments mounted by this run. Contains no file contents or download URLs.
+      items:
+        type: object
+        properties:
+          file_id: {type: string}
+          filename: {type: string}
+          mount_path: {type: string}
+          size_bytes: {type: integer}
+          mime_type: {type: string}
+    attachment_count:
+      type: integer
+      description: Number of attachments mounted by this run.
+    attachment_paths:
+      type: string
+      description: One mounted attachment path per line. Append it to the following task's query so the agent knows which files to read.
+parameters:
+  - name: template_id
+    type: string
+    required: true
+    label:
+      en_US: Forward Template ID
+      zh_Hans: Forward 模板 ID
+    human_description:
+      en_US: QCA forward template to run the turn on, e.g. tmpl_xxx.
+      zh_Hans: 本轮要运行的 QCA Forward 模板，如 tmpl_xxx。
+    llm_description: QCA forward template to run the turn on.
+    form: form
+  - name: identity_external_id
+    type: string
+    required: true
+    label:
+      en_US: Forward Identity external ID
+      zh_Hans: Forward 身份外部 ID
+    human_description:
+      en_US: External ID of the shared Forward Identity, e.g. dify-workspace.
+      zh_Hans: 共享 Forward 身份的外部 ID，如 dify-workspace。
+    llm_description: External ID of the shared QCA forward identity.
+    form: form
+  - name: attachments
+    type: files
+    required: false
+    label:
+      en_US: Add Attachments
+      zh_Hans: 添加附件
+    human_description:
+      en_US: Bind Dify files (e.g. sys.files). No plugin-side count or file-type restrictions; each file must be within the QCA API limit of 500 MiB, and supported types follow the QCA API. Uploads and mounts on the chosen session, including resumed sessions. If your next task node also receives attachments, pass files there instead to avoid uploading twice; otherwise include attachment_paths in the following task query.
+      zh_Hans: 绑定 Dify 文件列表，如 sys.files。插件不限制附件数量和文件类型，单个文件不超过 QCA 接口上限 500 MiB，类型是否支持以 QCA 接口为准。上传并挂载到所选会话，续接时也可追加。如果在后续任务节点上传附件，请改为在那里传，避免重复上传；否则请将 attachment_paths 加入后续任务提问。
+    llm_description: Dify files to upload and mount before starting the task.
+    form: llm
+  - name: resume_session_id
+    type: string
+    required: false
+    label:
+      en_US: Session ID to resume
+      zh_Hans: 要续接的会话 ID
+    human_description:
+      en_US: Bind this to the conversation variable that stores this tool's session_id output.
+      zh_Hans: 绑定到存储本工具 session_id 输出的会话变量。
+    llm_description: Cached QCA session id to resume, taken from the conversation variable.
+    form: form
+  - name: resume_cursor
+    type: string
+    required: false
+    label:
+      en_US: Event cursor to resume from
+      zh_Hans: 要续接的事件游标
+    human_description:
+      en_US: Bind this to the conversation variable that stores this tool's seed_event_id output.
+      zh_Hans: 绑定到存储本工具 seed_event_id 输出的会话变量。
+    llm_description: Cached last consumed event id, taken from the conversation variable.
+    form: form
+extra:
+  python:
+    source: tools/create_forward_chat_session.py

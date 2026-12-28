@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.difypkg
+.DS_Store
+.env
+.env.*
+dist/
+# uv.lock stays in the source repository; the Dify CLI exports the packaged
+# runtime dependencies from it. requirements.txt is generated at packaging
+# time and is not maintained as a separate dependency list.
+requirements.txt

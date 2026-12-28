@@ -1,0 +1,129 @@
+identity:
+  name: create_managed_chat_session
+  author: zhongchiwork-ops
+  label:
+    en_US: Create Managed Chat Session
+    zh_Hans: 创建 Managed 对话会话
+description:
+  human:
+    en_US: Creates or resumes a QCA Managed session, optionally uploads and mounts attachments, and returns the session ID and attachment paths before starting a task.
+    zh_Hans: 为下一轮对话挑选或新建 QCA Managed 会话，可选上传并挂载附件，成功后返回会话 ID 和附件路径。
+  llm: Picks or creates a Qoder Cloud Agents managed session on an agent for the next chat turn and returns its id.
+output_schema:
+  type: object
+  properties:
+    session_id:
+      type: string
+      description: The chosen QCA session ID. Bind it to the task starter's session_id parameter and store it for the next turn's resume_session_id.
+    seed_event_id:
+      type: string
+      description: Event cursor seeding the next turn so history is never replayed. Store it and bind it back to resume_cursor.
+    attachments:
+      type: array
+      description: The attachments mounted by this run. Contains no file contents or download URLs.
+      items:
+        type: object
+        properties:
+          file_id: {type: string}
+          filename: {type: string}
+          mount_path: {type: string}
+          size_bytes: {type: integer}
+          mime_type: {type: string}
+    attachment_count:
+      type: integer
+      description: Number of attachments mounted by this run.
+    attachment_paths:
+      type: string
+      description: One mounted attachment path per line. Append it to the following task's query so the agent knows which files to read.
+parameters:
+  - name: agent_id
+    type: string
+    required: true
+    label:
+      en_US: Managed Agent ID
+      zh_Hans: Managed Agent ID
+    human_description:
+      en_US: QCA managed agent to run the turn on, e.g. agent_xxx.
+      zh_Hans: 本轮要运行的 QCA Managed Agent，如 agent_xxx。
+    llm_description: QCA managed agent to run the turn on.
+    form: form
+  - name: environment_id
+    type: string
+    required: true
+    label:
+      en_US: BYOC Environment ID
+      zh_Hans: BYOC 环境 ID
+    human_description:
+      en_US: BYOC environment the session runs in, e.g. env_xxx. Required — Managed has no default environment.
+      zh_Hans: 会话运行所在的 BYOC 环境，如 env_xxx。必填，Managed 没有默认环境。
+    llm_description: BYOC environment the managed session runs in.
+    form: form
+  - name: tunnel_id
+    type: string
+    required: false
+    label:
+      en_US: MCP Tunnel ID
+      zh_Hans: MCP 通道 ID
+    human_description:
+      en_US: MCP tunnel routing the session's traffic, e.g. tnl_xxx. Needed whenever the agent's MCP servers sit inside the corporate network — with no tunnel the session cannot reach them and their tool calls fail. Leave blank only when every MCP server is publicly reachable.
+      zh_Hans: 为会话转发流量的 MCP 通道，如 tnl_xxx。当 Agent 的 MCP 服务位于公司内网时必填，缺少通道会话将无法访问这些服务，工具调用随之失败。仅当所有 MCP 服务都可公网访问时才留空。
+    llm_description: MCP tunnel routing the managed session's traffic, required for MCP servers inside the corporate network.
+    form: form
+  - name: vault_ids
+    type: string
+    required: false
+    label:
+      en_US: Vault IDs
+      zh_Hans: Vault ID
+    human_description:
+      en_US: Vaults holding the credentials for the agent's MCP servers, e.g. vault_xxx; separate several with commas. Leave blank only if the agent has no MCP server that needs authentication — without a matching Vault, tool discovery fails with a 401.
+      zh_Hans: 存放 Agent MCP 服务凭据的 Vault，如 vault_xxx，多个用逗号分隔。仅当 Agent 的 MCP 服务无需鉴权时才留空——缺少匹配的 Vault 会导致工具发现返回 401 而整个会话失败。
+    llm_description: Vault ids supplying credentials for the managed agent's MCP servers, comma-separated.
+    form: form
+  - name: environment_variables
+    type: string
+    required: false
+    label:
+      en_US: Environment Variables
+      zh_Hans: 环境变量
+    human_description:
+      en_US: Environment variables injected into the agent's sandbox, one KEY=value per line, e.g. TASK_REGION=example. Use this when a skill reads a token or config from the environment; the value is stored in the app DSL, so prefer a Vault for MCP server credentials.
+      zh_Hans: 注入到 Agent 沙箱的环境变量，每行一个 KEY=value，如 TASK_REGION=example。当技能需要从环境变量读取 token 或配置时使用；值会存进应用 DSL，MCP 服务凭据请优先用 Vault。
+    llm_description: Environment variables to inject into the managed agent's sandbox, one KEY=value per line.
+    form: form
+  - name: attachments
+    type: files
+    required: false
+    label:
+      en_US: Add Attachments
+      zh_Hans: 添加附件
+    human_description:
+      en_US: Bind Dify files (e.g. sys.files). No plugin-side count or file-type restrictions; each file must be within the QCA API limit of 500 MiB, and supported types follow the QCA API. Uploads and mounts on the chosen or resumed session. If your next task node also receives attachments, pass files there instead to avoid uploading twice; otherwise include attachment_paths in the following task query. BYOC support depends on the runtime.
+      zh_Hans: 绑定 Dify 文件列表，如 sys.files。插件不限制附件数量和文件类型，单个文件不超过 QCA 接口上限 500 MiB，类型是否支持以 QCA 接口为准。可在新建或续接会话时添加。如果在后续任务节点上传附件，请改为在那里传，避免重复上传；否则请将 attachment_paths 加入后续提问。BYOC 是否支持挂载取决于运行环境。
+    llm_description: Dify files to upload and mount before starting the task.
+    form: llm
+  - name: resume_session_id
+    type: string
+    required: false
+    label:
+      en_US: Session ID to resume
+      zh_Hans: 要续接的会话 ID
+    human_description:
+      en_US: Bind this to the conversation variable that stores this tool's session_id output.
+      zh_Hans: 绑定到存储本工具 session_id 输出的会话变量。
+    llm_description: Cached QCA session id to resume, taken from the conversation variable.
+    form: form
+  - name: resume_cursor
+    type: string
+    required: false
+    label:
+      en_US: Event cursor to resume from
+      zh_Hans: 要续接的事件游标
+    human_description:
+      en_US: Bind this to the conversation variable that stores this tool's seed_event_id output.
+      zh_Hans: 绑定到存储本工具 seed_event_id 输出的会话变量。
+    llm_description: Cached last consumed event id, taken from the conversation variable.
+    form: form
+extra:
+  python:
+    source: tools/create_managed_chat_session.py
