@@ -1,0 +1,1122 @@
+app:
+  mode: advanced-chat
+  name: QCA Managed example
+  description: 'Example chatflow for the Qoder Cloud Agents plugin: create or reuse a Managed session,
+    mount attachments, ask a follow-up, list delivered artifacts and download one of them.'
+  icon: 🤖
+  icon_background: '#FFEAD5'
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: package
+  value:
+    plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+    version: null
+kind: app
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: true
+      allowed_file_types:
+      - document
+      - image
+      - audio
+      - video
+      allowed_file_extensions: []
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      number_limits: 5
+    opening_statement: 'QCA Managed example. Type a question to create a session and run a task; the reply
+      ends with the session_id.
+
+      Paste that session_id back into the session_id field to keep the same conversation going.
+
+      Attach files to mount them into the session.
+
+      Put an artifact file_id into the file_id field to download that one delivered file instead of asking
+      a new turn.'
+    suggested_questions: []
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    nodes:
+    - id: start
+      type: custom
+      position:
+        x: 60
+        y: 420
+      positionAbsolute:
+        x: 60
+        y: 420
+      width: 242
+      height: 140
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: start
+        title: Start
+        desc: Ask in the chat box. These two fields only route the turn.
+        selected: false
+        variables:
+        - variable: session_id
+          label: Existing QCA session_id (leave empty to create one)
+          type: text-input
+          required: false
+          max_length: 128
+          options: []
+        - variable: file_id
+          label: Artifact file_id to download (optional)
+          type: text-input
+          required: false
+          max_length: 128
+          options: []
+    - id: route-session
+      type: custom
+      position:
+        x: 380
+        y: 420
+      positionAbsolute:
+        x: 380
+        y: 420
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: if-else
+        title: Reuse an existing session?
+        desc: Empty session_id means create a new one.
+        selected: false
+        cases:
+        - case_id: 'true'
+          logical_operator: and
+          conditions:
+          - id: c-reuse
+            case_id: 'true'
+            comparison_operator: not empty
+            value: ''
+            varType: string
+            variable_selector:
+            - start
+            - session_id
+    - id: route-download
+      type: custom
+      position:
+        x: 700
+        y: 120
+      positionAbsolute:
+        x: 700
+        y: 120
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: if-else
+        title: Download an artifact?
+        desc: A non-empty file_id skips the agent turn.
+        selected: false
+        cases:
+        - case_id: 'true'
+          logical_operator: and
+          conditions:
+          - id: c-dl
+            case_id: 'true'
+            comparison_operator: not empty
+            value: ''
+            varType: string
+            variable_selector:
+            - start
+            - file_id
+    - id: list-for-download
+      type: custom
+      position:
+        x: 1020
+        y: 40
+      positionAbsolute:
+        x: 1020
+        y: 40
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: List delivered artifacts
+        desc: Read the listing before picking a file_id.
+        provider_id: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_name: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_icon: ''
+        provider_type: builtin
+        plugin_id: zhongchiwork-ops/qoder-cloud-agents
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        tool_name: list_session_artifacts
+        tool_label: list_session_artifacts
+        is_team_authorization: false
+        tool_parameters:
+          session_id:
+            type: variable
+            value:
+            - start
+            - session_id
+        tool_configurations:
+          mode:
+            type: mixed
+            value: managed
+          after_id:
+            type: mixed
+            value: ''
+        params:
+          session_id: ''
+          mode: ''
+          after_id: ''
+    - id: verify-selection
+      type: custom
+      position:
+        x: 1340
+        y: 40
+      positionAbsolute:
+        x: 1340
+        y: 40
+      width: 242
+      height: 120
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Verify the selection against the listing
+        desc: Refuse any file_id that was not delivered in this session.
+        code_language: python3
+        code: "import re\n\nFILE_ID = re.compile(r\"file_[A-Za-z0-9_-]{1,120}\")\n\n\ndef main(artifacts:\
+          \ list | None = None, file_id: str = \"\") -> dict:\n    rows = [item for item in (artifacts\
+          \ or []) if isinstance(item, dict)]\n    known = [item.get(\"file_id\", \"\") for item in rows]\n\
+          \    known = [i for i in known if isinstance(i, str) and FILE_ID.fullmatch(i)]\n    wanted =\
+          \ (file_id or \"\").strip()\n    if rows:\n        lines = [\n            \"{0}. {1}  (file_id={2},\
+          \ {3} bytes)\".format(\n                index,\n                item.get(\"filename\", \"?\"\
+          ),\n                item.get(\"file_id\", \"?\"),\n                item.get(\"size_bytes\",\
+          \ \"?\"),\n            )\n            for index, item in enumerate(rows, start=1)\n        ]\n\
+          \        listing = \"\\n\".join(lines[:50])\n    else:\n        listing = \"No artifacts have\
+          \ been delivered in this session yet.\"\n    if not wanted:\n        note = \"Pass a file_id\
+          \ from the listing above to download that one artifact.\"\n        return {\"can_download\"\
+          : \"false\", \"checked_file_id\": \"\",\n                \"listing\": listing, \"note\": note}\n\
+          \    if wanted in known:\n        return {\"can_download\": \"true\", \"checked_file_id\": wanted,\n\
+          \                \"listing\": listing, \"note\": \"\"}\n    return {\"can_download\": \"false\"\
+          , \"checked_file_id\": \"\",\n            \"listing\": listing,\n            \"note\": \"That\
+          \ file_id is not among the delivered artifacts of this session.\"}\n"
+        variables:
+        - variable: artifacts
+          value_selector:
+          - list-for-download
+          - artifacts
+          value_type: array[object]
+        - variable: file_id
+          value_selector:
+          - start
+          - file_id
+          value_type: string
+        outputs:
+          can_download:
+            type: string
+            children: null
+          checked_file_id:
+            type: string
+            children: null
+          listing:
+            type: string
+            children: null
+          note:
+            type: string
+            children: null
+        selected: false
+    - id: route-allowed
+      type: custom
+      position:
+        x: 1660
+        y: 40
+      positionAbsolute:
+        x: 1660
+        y: 40
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: if-else
+        title: Is that file_id delivered?
+        desc: Only then call the download tool.
+        selected: false
+        cases:
+        - case_id: 'true'
+          logical_operator: and
+          conditions:
+          - id: c-ok
+            case_id: 'true'
+            comparison_operator: is
+            value: 'true'
+            varType: string
+            variable_selector:
+            - verify-selection
+            - can_download
+    - id: download-file
+      type: custom
+      position:
+        x: 1980
+        y: -60
+      positionAbsolute:
+        x: 1980
+        y: -60
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: Download the selected artifact
+        desc: Turns one QCA file into a Dify attachment.
+        provider_id: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_name: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_icon: ''
+        provider_type: builtin
+        plugin_id: zhongchiwork-ops/qoder-cloud-agents
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        tool_name: download_artifact
+        tool_label: download_artifact
+        is_team_authorization: false
+        tool_parameters:
+          file_id:
+            type: variable
+            value:
+            - verify-selection
+            - checked_file_id
+          identity_id:
+            type: mixed
+            value: ''
+        tool_configurations:
+          mode:
+            type: mixed
+            value: managed
+          max_file_size_mb:
+            type: constant
+            value: 15
+        params:
+          file_id: ''
+          identity_id: ''
+          mode: ''
+          max_file_size_mb: ''
+    - id: download-reply
+      type: custom
+      position:
+        x: 2300
+        y: -60
+      positionAbsolute:
+        x: 2300
+        y: -60
+      width: 242
+      height: 120
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Report the downloaded file
+        desc: ''
+        code_language: python3
+        code: "def main(filename: str = \"\", file_id: str = \"\", mime_type: str = \"\",\n         size_bytes:\
+          \ int = 0, session_id: str = \"\") -> dict:\n    lines = [\n        \"Artifact is now available\
+          \ as a Dify attachment.\",\n        \"\",\n        \"filename: {0}\".format(filename or \"-\"\
+          ),\n        \"file_id: {0}\".format(file_id or \"-\"),\n        \"mime_type: {0}\".format(mime_type\
+          \ or \"-\"),\n        \"size_bytes: {0}\".format(size_bytes),\n        \"source session_id:\
+          \ {0}\".format(session_id or \"-\"),\n    ]\n    return {\"reply\": \"\\n\".join(lines)}\n"
+        variables:
+        - variable: filename
+          value_selector:
+          - download-file
+          - filename
+          value_type: string
+        - variable: file_id
+          value_selector:
+          - download-file
+          - file_id
+          value_type: string
+        - variable: mime_type
+          value_selector:
+          - download-file
+          - mime_type
+          value_type: string
+        - variable: size_bytes
+          value_selector:
+          - download-file
+          - size_bytes
+          value_type: number
+        - variable: session_id
+          value_selector:
+          - start
+          - session_id
+          value_type: string
+        outputs:
+          reply:
+            type: string
+            children: null
+        selected: false
+    - id: answer-downloaded
+      type: custom
+      position:
+        x: 2620
+        y: -60
+      positionAbsolute:
+        x: 2620
+        y: -60
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: answer
+        title: Artifact downloaded
+        desc: ''
+        variables: []
+        answer: '{{#download-reply.reply#}}'
+        selected: false
+    - id: answer-not-delivered
+      type: custom
+      position:
+        x: 1980
+        y: 160
+      positionAbsolute:
+        x: 1980
+        y: 160
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: answer
+        title: file_id not delivered
+        desc: ''
+        variables: []
+        answer: '{{#verify-selection.note#}}
+
+
+          {{#verify-selection.listing#}}'
+        selected: false
+    - id: followup-start
+      type: custom
+      position:
+        x: 1020
+        y: 300
+      positionAbsolute:
+        x: 1020
+        y: 300
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: Ask a follow-up in the same session
+        desc: Reuses the session, so earlier context stays available.
+        provider_id: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_name: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_icon: ''
+        provider_type: builtin
+        plugin_id: zhongchiwork-ops/qoder-cloud-agents
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        tool_name: start_managed_task_on_session
+        tool_label: start_managed_task_on_session
+        is_team_authorization: false
+        tool_parameters:
+          query:
+            type: mixed
+            value: '{{#sys.query#}}'
+          attachments:
+            type: variable
+            value:
+            - sys
+            - files
+        tool_configurations:
+          session_id:
+            type: mixed
+            value: '{{#start.session_id#}}'
+        params:
+          query: ''
+          attachments: ''
+          session_id: ''
+    - id: followup-fetch
+      type: custom
+      position:
+        x: 1340
+        y: 300
+      positionAbsolute:
+        x: 1340
+        y: 300
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: Wait for the follow-up result
+        desc: Polls every 15s, gives up after 600s.
+        provider_id: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_name: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_icon: ''
+        provider_type: builtin
+        plugin_id: zhongchiwork-ops/qoder-cloud-agents
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        tool_name: fetch_managed_task_result_with_wait
+        tool_label: fetch_managed_task_result_with_wait
+        is_team_authorization: false
+        tool_parameters: {}
+        tool_configurations:
+          session_id:
+            type: mixed
+            value: '{{#followup-start.session_id#}}'
+          wait_timeout:
+            type: constant
+            value: 600
+          poll_interval:
+            type: constant
+            value: 15
+        params:
+          session_id: ''
+          wait_timeout: ''
+          poll_interval: ''
+    - id: followup-list
+      type: custom
+      position:
+        x: 1660
+        y: 300
+      positionAbsolute:
+        x: 1660
+        y: 300
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: List artifacts of this turn
+        desc: ''
+        provider_id: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_name: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_icon: ''
+        provider_type: builtin
+        plugin_id: zhongchiwork-ops/qoder-cloud-agents
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        tool_name: list_session_artifacts
+        tool_label: list_session_artifacts
+        is_team_authorization: false
+        tool_parameters:
+          session_id:
+            type: variable
+            value:
+            - followup-fetch
+            - session_id
+        tool_configurations:
+          mode:
+            type: mixed
+            value: managed
+          after_id:
+            type: mixed
+            value: ''
+        params:
+          session_id: ''
+          mode: ''
+          after_id: ''
+    - id: followup-reply
+      type: custom
+      position:
+        x: 1980
+        y: 300
+      positionAbsolute:
+        x: 1980
+        y: 300
+      width: 242
+      height: 120
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Compose the reply
+        desc: ''
+        code_language: python3
+        code: "def main(answer: str = \"\", session_id: str = \"\", finished: bool = False,\n        \
+          \ status: str = \"\", artifact_count: int = 0) -> dict:\n    lines = []\n    if finished:\n\
+          \        lines.append((answer or \"\").strip() or \"(the agent returned no text)\")\n    else:\n\
+          \        lines.append(\"The task is still running (status: {0}).\".format(status or \"unknown\"\
+          ))\n    lines.append(\"\")\n    lines.append(\"QCA session_id: {0}\".format(session_id or \"\
+          -\"))\n    lines.append(\"Delivered artifacts after this turn: {0}\".format(artifact_count))\n\
+          \    lines.append(\"Put this session_id back into the session_id input to keep going,\")\n \
+          \   lines.append(\"or to download one of the artifacts listed by list_session_artifacts.\")\n\
+          \    return {\"reply\": \"\\n\".join(lines)}\n"
+        variables:
+        - variable: answer
+          value_selector:
+          - followup-fetch
+          - answer
+          value_type: string
+        - variable: session_id
+          value_selector:
+          - followup-fetch
+          - session_id
+          value_type: string
+        - variable: finished
+          value_selector:
+          - followup-fetch
+          - finished
+          value_type: boolean
+        - variable: status
+          value_selector:
+          - followup-fetch
+          - status
+          value_type: string
+        - variable: artifact_count
+          value_selector:
+          - followup-list
+          - artifact_count
+          value_type: number
+        outputs:
+          reply:
+            type: string
+            children: null
+        selected: false
+    - id: answer-followup
+      type: custom
+      position:
+        x: 2300
+        y: 300
+      positionAbsolute:
+        x: 2300
+        y: 300
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: answer
+        title: Follow-up finished
+        desc: ''
+        variables: []
+        answer: '{{#followup-reply.reply#}}'
+        selected: false
+    - id: create-session
+      type: custom
+      position:
+        x: 700
+        y: 660
+      positionAbsolute:
+        x: 700
+        y: 660
+      width: 242
+      height: 140
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: Create a Managed session
+        desc: Fill in the placeholder ids with your own QCA resources.
+        provider_id: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_name: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_icon: ''
+        provider_type: builtin
+        plugin_id: zhongchiwork-ops/qoder-cloud-agents
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        tool_name: create_managed_chat_session
+        tool_label: create_managed_chat_session
+        is_team_authorization: false
+        tool_parameters:
+          attachments:
+            type: variable
+            value:
+            - sys
+            - files
+        tool_configurations:
+          agent_id:
+            type: mixed
+            value: YOUR_AGENT_ID
+          environment_id:
+            type: mixed
+            value: YOUR_ENVIRONMENT_ID
+          tunnel_id:
+            type: mixed
+            value: ''
+          vault_ids:
+            type: mixed
+            value: ''
+          environment_variables:
+            type: mixed
+            value: ''
+          resume_session_id:
+            type: mixed
+            value: '{{#start.session_id#}}'
+          resume_cursor:
+            type: mixed
+            value: ''
+        params:
+          attachments: ''
+          agent_id: ''
+          environment_id: ''
+          tunnel_id: ''
+          vault_ids: ''
+          environment_variables: ''
+          resume_session_id: ''
+          resume_cursor: ''
+    - id: new-start
+      type: custom
+      position:
+        x: 1020
+        y: 660
+      positionAbsolute:
+        x: 1020
+        y: 660
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: Send the first query
+        desc: 'Returns at once; the task keeps running in QCA. The attachments were
+
+          already mounted by the create node, so they are not re-uploaded here.'
+        provider_id: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_name: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_icon: ''
+        provider_type: builtin
+        plugin_id: zhongchiwork-ops/qoder-cloud-agents
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        tool_name: start_managed_task_on_session
+        tool_label: start_managed_task_on_session
+        is_team_authorization: false
+        tool_parameters:
+          query:
+            type: mixed
+            value: '{{#sys.query#}}'
+        tool_configurations:
+          session_id:
+            type: mixed
+            value: '{{#create-session.session_id#}}'
+        params:
+          query: ''
+          session_id: ''
+    - id: new-fetch
+      type: custom
+      position:
+        x: 1340
+        y: 660
+      positionAbsolute:
+        x: 1340
+        y: 660
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: Wait for the result
+        desc: Polls every 15s, gives up after 600s.
+        provider_id: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_name: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_icon: ''
+        provider_type: builtin
+        plugin_id: zhongchiwork-ops/qoder-cloud-agents
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        tool_name: fetch_managed_task_result_with_wait
+        tool_label: fetch_managed_task_result_with_wait
+        is_team_authorization: false
+        tool_parameters: {}
+        tool_configurations:
+          session_id:
+            type: mixed
+            value: '{{#create-session.session_id#}}'
+          wait_timeout:
+            type: constant
+            value: 600
+          poll_interval:
+            type: constant
+            value: 15
+        params:
+          session_id: ''
+          wait_timeout: ''
+          poll_interval: ''
+    - id: new-list
+      type: custom
+      position:
+        x: 1660
+        y: 660
+      positionAbsolute:
+        x: 1660
+        y: 660
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: List delivered artifacts
+        desc: ''
+        provider_id: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_name: zhongchiwork-ops/qoder-cloud-agents/qoder-cloud-agents
+        provider_icon: ''
+        provider_type: builtin
+        plugin_id: zhongchiwork-ops/qoder-cloud-agents
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        tool_name: list_session_artifacts
+        tool_label: list_session_artifacts
+        is_team_authorization: false
+        tool_parameters:
+          session_id:
+            type: variable
+            value:
+            - new-fetch
+            - session_id
+        tool_configurations:
+          mode:
+            type: mixed
+            value: managed
+          after_id:
+            type: mixed
+            value: ''
+        params:
+          session_id: ''
+          mode: ''
+          after_id: ''
+    - id: new-reply
+      type: custom
+      position:
+        x: 1980
+        y: 660
+      positionAbsolute:
+        x: 1980
+        y: 660
+      width: 242
+      height: 120
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Compose the reply
+        desc: ''
+        code_language: python3
+        code: "def main(answer: str = \"\", session_id: str = \"\", finished: bool = False,\n        \
+          \ status: str = \"\", artifact_count: int = 0, attachment_paths: str = \"\") -> dict:\n    lines\
+          \ = []\n    if finished:\n        lines.append((answer or \"\").strip() or \"(the agent returned\
+          \ no text)\")\n    else:\n        lines.append(\"The task is still running (status: {0}).\"\
+          .format(status or \"unknown\"))\n    lines.append(\"\")\n    lines.append(\"QCA session_id:\
+          \ {0}\".format(session_id or \"-\"))\n    lines.append(\"Reuse it: put this value into the session_id\
+          \ input on the next run.\")\n    lines.append(\"Delivered artifacts: {0}\".format(artifact_count))\n\
+          \    if attachment_paths:\n        lines.append(\"Mounted attachment paths: {0}\".format(attachment_paths))\n\
+          \    return {\"reply\": \"\\n\".join(lines)}\n"
+        variables:
+        - variable: answer
+          value_selector:
+          - new-fetch
+          - answer
+          value_type: string
+        - variable: session_id
+          value_selector:
+          - new-fetch
+          - session_id
+          value_type: string
+        - variable: finished
+          value_selector:
+          - new-fetch
+          - finished
+          value_type: boolean
+        - variable: status
+          value_selector:
+          - new-fetch
+          - status
+          value_type: string
+        - variable: artifact_count
+          value_selector:
+          - new-list
+          - artifact_count
+          value_type: number
+        - variable: attachment_paths
+          value_selector:
+          - create-session
+          - attachment_paths
+          value_type: string
+        outputs:
+          reply:
+            type: string
+            children: null
+        selected: false
+    - id: answer-new
+      type: custom
+      position:
+        x: 2300
+        y: 660
+      positionAbsolute:
+        x: 2300
+        y: 660
+      width: 242
+      height: 110
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: answer
+        title: New session finished
+        desc: ''
+        variables: []
+        answer: '{{#new-reply.reply#}}'
+        selected: false
+    edges:
+    - id: start-source-route-session-target
+      type: custom
+      source: start
+      sourceHandle: source
+      target: route-session
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: start
+        targetType: if-else
+        isInIteration: false
+        isInLoop: false
+    - id: route-session-true-route-download-target
+      type: custom
+      source: route-session
+      sourceHandle: 'true'
+      target: route-download
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: if-else
+        targetType: if-else
+        isInIteration: false
+        isInLoop: false
+    - id: route-session-false-create-session-target
+      type: custom
+      source: route-session
+      sourceHandle: 'false'
+      target: create-session
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: if-else
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: route-download-true-list-for-download-target
+      type: custom
+      source: route-download
+      sourceHandle: 'true'
+      target: list-for-download
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: if-else
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: route-download-false-followup-start-target
+      type: custom
+      source: route-download
+      sourceHandle: 'false'
+      target: followup-start
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: if-else
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: list-for-download-source-verify-selection-target
+      type: custom
+      source: list-for-download
+      sourceHandle: source
+      target: verify-selection
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: verify-selection-source-route-allowed-target
+      type: custom
+      source: verify-selection
+      sourceHandle: source
+      target: route-allowed
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: if-else
+        isInIteration: false
+        isInLoop: false
+    - id: route-allowed-true-download-file-target
+      type: custom
+      source: route-allowed
+      sourceHandle: 'true'
+      target: download-file
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: if-else
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: route-allowed-false-answer-not-delivered-target
+      type: custom
+      source: route-allowed
+      sourceHandle: 'false'
+      target: answer-not-delivered
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: if-else
+        targetType: answer
+        isInIteration: false
+        isInLoop: false
+    - id: download-file-source-download-reply-target
+      type: custom
+      source: download-file
+      sourceHandle: source
+      target: download-reply
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: download-reply-source-answer-downloaded-target
+      type: custom
+      source: download-reply
+      sourceHandle: source
+      target: answer-downloaded
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: answer
+        isInIteration: false
+        isInLoop: false
+    - id: followup-start-source-followup-fetch-target
+      type: custom
+      source: followup-start
+      sourceHandle: source
+      target: followup-fetch
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: followup-fetch-source-followup-list-target
+      type: custom
+      source: followup-fetch
+      sourceHandle: source
+      target: followup-list
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: followup-list-source-followup-reply-target
+      type: custom
+      source: followup-list
+      sourceHandle: source
+      target: followup-reply
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: followup-reply-source-answer-followup-target
+      type: custom
+      source: followup-reply
+      sourceHandle: source
+      target: answer-followup
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: answer
+        isInIteration: false
+        isInLoop: false
+    - id: create-session-source-new-start-target
+      type: custom
+      source: create-session
+      sourceHandle: source
+      target: new-start
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: new-start-source-new-fetch-target
+      type: custom
+      source: new-start
+      sourceHandle: source
+      target: new-fetch
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: new-fetch-source-new-list-target
+      type: custom
+      source: new-fetch
+      sourceHandle: source
+      target: new-list
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: new-list-source-new-reply-target
+      type: custom
+      source: new-list
+      sourceHandle: source
+      target: new-reply
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: new-reply-source-answer-new-target
+      type: custom
+      source: new-reply
+      sourceHandle: source
+      target: answer-new
+      targetHandle: target
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: answer
+        isInIteration: false
+        isInLoop: false
+    viewport:
+      x: -60
+      y: -120
+      zoom: 0.6

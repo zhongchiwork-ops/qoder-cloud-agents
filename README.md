@@ -113,12 +113,64 @@ The limits and validation are implemented in
 Files can be added to new or resumed sessions. Managed mounting support
 also depends on the execution environment.
 
+Workflow apps have no `sys.files`. Bind `attachments` to a file-list start
+variable instead, and send an empty list when the turn carries no files:
+omitting the field or sending a null value makes the tool reject the request
+rather than treat it as "no attachments".
+
 For generated files, call `list_session_artifacts` with `session_id` and
 the matching `mode`. Pass the selected entry's `file_id` to
 `download_artifact`; a filename or list index is not a file ID.
 The download tool returns one attachment through Dify's built-in `files`
 output. Its size limit and optional Forward `identity_id` are defined in
 [tools/download_artifact.yaml](tools/download_artifact.yaml).
+
+## Example workflows
+
+[examples/](examples/) holds two importable chatflows. Both are `advanced-chat`
+apps built from the same graph; only the resource fields and the tool names
+differ.
+
+| File | Mode | Session, task, and result tools |
+| --- | --- | --- |
+| `example-qca-forward-chat.yml` | Forward | `create_forward_chat_session`, `start_forward_task`, `fetch_forward_task_result` |
+| `example-qca-managed-chat.yml` | Managed | `create_managed_chat_session`, `start_managed_task_on_session`, `fetch_managed_task_result_with_wait` |
+
+Each turn takes one of four branches:
+
+1. Both start inputs empty: create a session, send the message, wait up to
+   600 seconds, then list the delivered artifacts.
+2. `session_id` only: reuse that session and ask a follow-up, so the earlier
+   context stays available.
+3. `file_id` as well: list the session's artifacts, check the ID against the
+   listing in a Code node, and download only on a match.
+4. An unknown `file_id`: answer with the listing and skip `download_artifact`
+   entirely.
+
+The start node declares just `session_id` and `file_id`. The question and any
+files arrive implicitly through `sys.query` and `sys.files`, so the chat box
+and the attachment picker drive the turn. Only the session node binds
+`attachments`; the task starter leaves it unset so each file is uploaded once.
+Every branch ends in an Answer node that renders the reply text, the returned
+`session_id`, the artifact count, and the mounted attachment paths, because a
+text reply is the only output channel an Answer node has.
+
+To run one:
+
+1. Install this plugin and fill in the provider credentials.
+2. Import the DSL file.
+3. Replace the placeholders on the session node: `YOUR_TEMPLATE_ID` and
+   `YOUR_IDENTITY_EXTERNAL_ID` for Forward, `YOUR_AGENT_ID` and
+   `YOUR_ENVIRONMENT_ID` for Managed.
+4. Open the features panel and enable file upload for the types you intend to
+   send. Dify can drop this setting on import. While file upload is off, files
+   sent with the request never reach the workflow: the session node still
+   reports success, and `attachment_count` stays `0`.
+5. Publish the app, then ask a question in the chat box.
+
+If the import reports the plugin identifier as unavailable, the build you
+installed carries a different checksum than the one recorded in the DSL. Open
+each tool node and reselect the tool; the parameter bindings stay intact.
 
 ## Provider credentials
 
