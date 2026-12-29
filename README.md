@@ -125,6 +125,14 @@ The download tool returns one attachment through Dify's built-in `files`
 output. Its size limit and optional Forward `identity_id` are defined in
 [tools/download_artifact.yaml](tools/download_artifact.yaml).
 
+Forward file metadata is scoped to the identity that owns the file. A
+`download_artifact` call with a blank `identity_id` searches the administrator
+scope and reports `404 not_found` for an artifact owned by an end-user
+identity, even though the same `file_id` still appears in the listing. Take the
+value from the session node's `identity_id` output, or from
+`GET /forward/sessions/{session_id}`. Managed files carry no identity, so keep
+the field blank there.
+
 ## Example workflows
 
 [examples/](examples/) holds two importable chatflows. Both are `advanced-chat`
@@ -143,17 +151,25 @@ Each turn takes one of four branches:
 2. `session_id` only: reuse that session and ask a follow-up, so the earlier
    context stays available.
 3. `file_id` as well: list the session's artifacts, check the ID against the
-   listing in a Code node, and download only on a match.
+   listing in a Code node, and download only on a match. In Forward mode also
+   paste the `identity_id` the first reply printed, otherwise the download
+   cannot see the file.
 4. An unknown `file_id`: answer with the listing and skip `download_artifact`
    entirely.
 
-The start node declares just `session_id` and `file_id`. The question and any
+The Forward start node declares `session_id`, `file_id`, and `identity_id`; the
+Managed one declares only the first two, because Managed has no identities and
+the tool rejects `identity_id` outside Forward. The question and any
 files arrive implicitly through `sys.query` and `sys.files`, so the chat box
 and the attachment picker drive the turn. Only the session node binds
 `attachments`; the task starter leaves it unset so each file is uploaded once.
 Every branch ends in an Answer node that renders the reply text, the returned
 `session_id`, the artifact count, and the mounted attachment paths, because a
-text reply is the only output channel an Answer node has.
+text reply is the only output channel an Answer node has. The first Forward
+reply also prints the resolved `identity_id`, since the download branch runs on
+a later turn where the session node never executes. The download branch further
+renders the tool node's `files`, so the fetched artifact arrives as a chat
+attachment instead of being only described in the text.
 
 To run one:
 

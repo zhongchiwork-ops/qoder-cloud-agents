@@ -10,7 +10,7 @@ dependencies:
 - current_identifier: null
   type: package
   value:
-    plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+    plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
     version: null
 kind: app
 version: 0.7.0
@@ -69,7 +69,7 @@ workflow:
       data:
         type: start
         title: Start
-        desc: Ask in the chat box. These two fields only route the turn.
+        desc: Ask in the chat box. These fields only route the turn.
         selected: false
         variables:
         - variable: session_id
@@ -163,7 +163,7 @@ workflow:
         provider_icon: ''
         provider_type: builtin
         plugin_id: zhongchiwork-ops/qoder-cloud-agents
-        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
         tool_name: list_session_artifacts
         tool_label: list_session_artifacts
         is_team_authorization: false
@@ -292,7 +292,7 @@ workflow:
         provider_icon: ''
         provider_type: builtin
         plugin_id: zhongchiwork-ops/qoder-cloud-agents
-        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
         tool_name: download_artifact
         tool_label: download_artifact
         is_team_authorization: false
@@ -388,7 +388,10 @@ workflow:
         title: Artifact downloaded
         desc: ''
         variables: []
-        answer: '{{#download-reply.reply#}}'
+        answer: '{{#download-reply.reply#}}
+
+
+          {{#download-file.files#}}'
         selected: false
     - id: answer-not-delivered
       type: custom
@@ -433,7 +436,7 @@ workflow:
         provider_icon: ''
         provider_type: builtin
         plugin_id: zhongchiwork-ops/qoder-cloud-agents
-        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
         tool_name: start_managed_task_on_session
         tool_label: start_managed_task_on_session
         is_team_authorization: false
@@ -475,7 +478,7 @@ workflow:
         provider_icon: ''
         provider_type: builtin
         plugin_id: zhongchiwork-ops/qoder-cloud-agents
-        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
         tool_name: fetch_managed_task_result_with_wait
         tool_label: fetch_managed_task_result_with_wait
         is_team_authorization: false
@@ -515,7 +518,7 @@ workflow:
         provider_icon: ''
         provider_type: builtin
         plugin_id: zhongchiwork-ops/qoder-cloud-agents
-        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
         tool_name: list_session_artifacts
         tool_label: list_session_artifacts
         is_team_authorization: false
@@ -633,7 +636,7 @@ workflow:
         provider_icon: ''
         provider_type: builtin
         plugin_id: zhongchiwork-ops/qoder-cloud-agents
-        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
         tool_name: create_managed_chat_session
         tool_label: create_managed_chat_session
         is_team_authorization: false
@@ -697,7 +700,7 @@ workflow:
         provider_icon: ''
         provider_type: builtin
         plugin_id: zhongchiwork-ops/qoder-cloud-agents
-        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
         tool_name: start_managed_task_on_session
         tool_label: start_managed_task_on_session
         is_team_authorization: false
@@ -733,7 +736,7 @@ workflow:
         provider_icon: ''
         provider_type: builtin
         plugin_id: zhongchiwork-ops/qoder-cloud-agents
-        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
         tool_name: fetch_managed_task_result_with_wait
         tool_label: fetch_managed_task_result_with_wait
         is_team_authorization: false
@@ -773,7 +776,7 @@ workflow:
         provider_icon: ''
         provider_type: builtin
         plugin_id: zhongchiwork-ops/qoder-cloud-agents
-        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@8ce3e04c374b0131667c91efffa5b4c1e755073a691de6ec0cab8287f2a8e89e
+        plugin_unique_identifier: zhongchiwork-ops/qoder-cloud-agents:0.1.16@d05cb49dd2c8fd8ad4afcd8f36d8a255b5b38d410809eeefba69d908cd8ab679
         tool_name: list_session_artifacts
         tool_label: list_session_artifacts
         is_team_authorization: false
